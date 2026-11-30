@@ -7,6 +7,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Models\User;
 use App\Support\ApiResponse;
+use App\Support\LogPseudonym;
 use App\Support\PasswordVerifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -39,7 +40,7 @@ class AuthController extends Controller
         $user = User::where('email', $request->input('email'))->first();
 
         if (! PasswordVerifier::verify($user, (string) $request->input('password'))) {
-            Log::warning('auth.login_failed', ['email' => $request->input('email')]);
+            Log::warning('auth.login_failed', ['email_hash' => LogPseudonym::email((string) $request->input('email'))]);
 
             throw ValidationException::withMessages([
                 'email' => ['These credentials do not match our records.'],

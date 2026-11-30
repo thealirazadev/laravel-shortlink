@@ -1,9 +1,11 @@
 <?php
 
 use App\Models\User;
+use App\Support\LogPseudonym;
 use App\Support\PasswordVerifier;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 it('registers a user and returns a token', function () {
     $response = $this->postJson('/api/register', [
@@ -127,4 +129,29 @@ it('does not accept a password that matches the timing dummy hash', function () 
         ->assertStatus(422);
 
     expect(PasswordVerifier::verify(null, 'anything'))->toBeFalse();
+});
+
+it('logs failed logins with a pseudonym instead of the raw email', function () {
+    Log::spy();
+
+    $this->postJson('/api/login', ['email' => 'Ada@Example.com', 'password' => 'wrong']);
+    $this->postJson('/api/login', ['email' => ' ada@example.com', 'password' => 'wrong']);
+
+    $contexts = [];
+    Log::shouldHaveReceived('warning')
+        ->with('auth.login_failed', Mockery::on(function (array $context) use (&$contexts) {
+            $contexts[] = $context;
+
+            return true;
+        }))
+        ->twice();
+
+    foreach ($contexts as $context) {
+        expect($context)->toHaveKey('email_hash')->not->toHaveKey('email')
+            ->and(json_encode($context))->not->toContain('example.com');
+    }
+
+    // The same account maps to the same pseudonym regardless of case or padding.
+    expect($contexts[0]['email_hash'])->toBe($contexts[1]['email_hash'])
+        ->and($contexts[0]['email_hash'])->toBe(LogPseudonym::email('ada@example.com'));
 });
