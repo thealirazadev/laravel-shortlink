@@ -81,7 +81,7 @@ Request:
 ```json
 { "target_url": "https://example.com/very/long/path", "expires_at": "2026-12-31T23:59:59Z" }
 ```
-- `target_url` — required, valid `http`/`https` URL, max length enforced.
+- `target_url` — required, valid `http`/`https` URL, max length enforced. Rejected if it contains a username or password (`https://user@host/`) or points at the shortener's own host, so short links cannot chain or loop.
 - `expires_at` — optional, ISO-8601 datetime, must be in the future.
   A UTC offset such as `+05:00` is honoured: the instant is stored and returned in UTC.
 
@@ -167,6 +167,7 @@ This route returns HTML/redirects, not JSON. It never exposes owner identity or 
 
 - **Auth endpoints** (`register`, `login`): stricter limit keyed by IP (10 requests/minute). Repeated failed logins count against it.
 - **Authenticated API endpoints**: standard limit keyed by user id (60 requests/minute).
+- **Link creation** (`POST /api/links`): a further limit keyed by user id (20 links/minute and 500 links/day), on top of the standard API limit. Other API calls are unaffected when it is exhausted.
 - **Public redirect**: limit keyed by IP (120 requests/minute) to blunt abuse while allowing normal traffic.
 
 On every throttled route the response includes:

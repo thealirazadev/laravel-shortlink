@@ -13,7 +13,7 @@ Route::middleware('throttle:auth')->group(function () {
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/links', [LinkController::class, 'index']);
-    Route::post('/links', [LinkController::class, 'store']);
+    Route::post('/links', [LinkController::class, 'store'])->middleware('throttle:links');
     Route::get('/links/{id}', [LinkController::class, 'show']);
     Route::delete('/links/{id}', [LinkController::class, 'destroy']);
     Route::get('/links/{id}/stats', [StatsController::class, 'show']);
