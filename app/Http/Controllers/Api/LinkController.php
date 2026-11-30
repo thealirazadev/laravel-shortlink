@@ -8,6 +8,7 @@ use App\Http\Resources\LinkResource;
 use App\Models\Link;
 use App\Support\ApiResponse;
 use App\Support\CodeGenerator;
+use App\Support\Pagination;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -17,17 +18,9 @@ class LinkController extends Controller
 {
     public function index(Request $request): Response
     {
-        $perPage = min((int) $request->integer('per_page', 15), 100);
-        $perPage = $perPage > 0 ? $perPage : 15;
+        $paginator = $request->user()->links()->latest()->paginate(Pagination::perPage($request));
 
-        $paginator = $request->user()->links()->latest()->paginate($perPage);
-
-        return ApiResponse::success(LinkResource::collection($paginator->items()), [
-            'current_page' => $paginator->currentPage(),
-            'per_page' => $paginator->perPage(),
-            'total' => $paginator->total(),
-            'last_page' => $paginator->lastPage(),
-        ]);
+        return ApiResponse::success(LinkResource::collection($paginator->items()), Pagination::meta($paginator));
     }
 
     public function store(StoreLinkRequest $request): Response
