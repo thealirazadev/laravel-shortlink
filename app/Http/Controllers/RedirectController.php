@@ -21,7 +21,10 @@ class RedirectController extends Controller
     {
         $link = Link::withTrashed()->where('code', $code)->first();
 
-        if (! $link) {
+        // Codes are case-sensitive. The column uses a binary collation on MySQL,
+        // but a case-insensitive collation (an older schema, a different driver)
+        // would match any case variant, so the match is confirmed exactly here.
+        if (! $link || $link->code !== $code) {
             Log::warning('redirect.not_found', ['code' => $code]);
             abort(404);
         }
