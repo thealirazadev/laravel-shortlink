@@ -7,6 +7,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Models\User;
 use App\Support\ApiResponse;
+use App\Support\PasswordVerifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -37,7 +38,7 @@ class AuthController extends Controller
     {
         $user = User::where('email', $request->input('email'))->first();
 
-        if (! $user || ! Hash::check($request->input('password'), $user->password)) {
+        if (! PasswordVerifier::verify($user, (string) $request->input('password'))) {
             Log::warning('auth.login_failed', ['email' => $request->input('email')]);
 
             throw ValidationException::withMessages([

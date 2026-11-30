@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Support\PasswordVerifier;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
@@ -86,4 +87,44 @@ it('rejects a protected route without a token', function () {
     $this->postJson('/api/links', ['target_url' => 'https://example.com'])
         ->assertStatus(401)
         ->assertJsonPath('error.code', 'unauthenticated');
+});
+
+it('runs one password hash check for an unknown email, like for a wrong password', function () {
+    User::factory()->create([
+        'email' => 'ada@example.com',
+        'password' => Hash::make('secret123'),
+    ]);
+
+    // A proxied mock forwards every other call (make, isHashed, ...) to the real hasher.
+    $hasher = Mockery::mock(app('hash'));
+    $hasher->shouldReceive('check')->twice()->passthru();
+    Hash::swap($hasher);
+
+    $this->postJson('/api/login', ['email' => 'nobody@example.com', 'password' => 'secret123'])
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'validation_failed');
+
+    $this->postJson('/api/login', ['email' => 'ada@example.com', 'password' => 'wrong-password'])
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'validation_failed');
+});
+
+it('returns the same error for an unknown email and a wrong password', function () {
+    User::factory()->create([
+        'email' => 'ada@example.com',
+        'password' => Hash::make('secret123'),
+    ]);
+
+    $unknown = $this->postJson('/api/login', ['email' => 'nobody@example.com', 'password' => 'secret123']);
+    $wrong = $this->postJson('/api/login', ['email' => 'ada@example.com', 'password' => 'wrong-password']);
+
+    expect($unknown->json())->toBe($wrong->json());
+});
+
+it('does not accept a password that matches the timing dummy hash', function () {
+    // The dummy hash belongs to no account, so no password may ever log in through it.
+    $this->postJson('/api/login', ['email' => 'nobody@example.com', 'password' => 'anything'])
+        ->assertStatus(422);
+
+    expect(PasswordVerifier::verify(null, 'anything'))->toBeFalse();
 });
