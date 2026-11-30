@@ -106,6 +106,15 @@ Authentication is Sanctum personal access tokens: register and login return a be
 logout deletes the current token so it cannot be reused. Failed logins are logged as
 `auth.login_failed` and count against the `auth` limiter.
 
+Bug found in review: login returned early for an unknown email without hashing anything, so those
+422s came back a full bcrypt round faster than a wrong password for a real account, and response
+timing alone revealed which emails are registered. `App\Support\PasswordVerifier` now checks the
+password against a dummy hash (made once with the current driver and cost, then cached) when no
+account matches, so both cases cost one hash check and return the identical error. The failed-login
+log also carried the raw email; it now carries `email_hash`, a keyed, truncated HMAC of the
+normalised address (`App\Support\LogPseudonym`), which still lets repeated failures against one
+account be correlated without putting addresses in the logs.
+
 Testing edge case: within one test process Sanctum's guard caches the resolved user, so a second
 request with a just-revoked token would still authenticate. `AuthTest` calls `Auth::forgetGuards()`
 between the two requests. Real requests are separate processes and always re-resolve the token, so
