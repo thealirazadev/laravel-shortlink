@@ -2,7 +2,9 @@
 
 use App\Models\Click;
 use App\Models\Link;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 it('redirects an active link and records exactly one click with a hashed ip', function () {
     $link = Link::factory()->create(['target_url' => 'https://example.com/target']);
@@ -72,4 +74,33 @@ it('truncates an overly long user agent instead of failing the insert', function
 
     $response->assertStatus(302);
     expect(Click::first()->user_agent)->toHaveLength(255);
+});
+
+it('treats codes as case-sensitive', function () {
+    $link = Link::factory()->create(['code' => 'AbCd1234', 'target_url' => 'https://example.com/exact']);
+
+    $this->get('/abcd1234')->assertStatus(404);
+    $this->get('/ABCD1234')->assertStatus(404);
+    $this->assertDatabaseCount('clicks', 0);
+
+    $this->get('/AbCd1234')->assertRedirect('https://example.com/exact');
+    $this->assertDatabaseCount('clicks', 1);
+    expect(Click::first()->link_id)->toBe($link->id);
+});
+
+it('does not resolve a case variant even when the column collation ignores case', function () {
+    // Reproduce MySQL's default utf8mb4_unicode_ci behaviour on SQLite, where
+    // the equality lookup alone would match any case variant of the code.
+    Schema::table('links', function (Blueprint $table) {
+        $table->string('code', 16)->collation('NOCASE')->change();
+    });
+
+    Link::factory()->create(['code' => 'XyZ98765', 'target_url' => 'https://example.com/exact']);
+
+    expect(Link::where('code', 'xyz98765')->exists())->toBeTrue();
+
+    $this->get('/xyz98765')->assertStatus(404);
+    $this->assertDatabaseCount('clicks', 0);
+
+    $this->get('/XyZ98765')->assertRedirect('https://example.com/exact');
 });

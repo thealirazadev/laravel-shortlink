@@ -29,6 +29,15 @@ carries a unique index as the final guard; with 62^8 possible codes a race betwe
 the insert is negligible, and if it ever happens the index rejects the duplicate rather than storing
 it. Codes are generated only; custom vanity codes are out of scope.
 
+Bug found in review: codes are case-sensitive (`aB3...` and `Ab3...` are different codes), but
+MySQL compares `links.code` with the connection's default `utf8mb4_unicode_ci` collation, which
+ignores case. On the deployment target every case variant of a code redirected to the same link and
+counted a click, and the unique index treated case variants as duplicates, so the real code space was
+36^8 rather than 62^8. The tests never saw it because SQLite compares with `=` by byte value. A
+migration now gives `links.code` a binary collation on MySQL and MariaDB, and `RedirectController`
+also compares the stored code with the requested one exactly, so a case-insensitive collation can
+never resolve a variant again.
+
 ## 4. Raw client IPs are never stored
 
 Each click stores `hash_hmac('sha256', $ip, APP_KEY)` (`App\Support\ClientIp`) in place of the IP.
