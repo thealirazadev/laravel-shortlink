@@ -149,7 +149,7 @@ Relationships: `belongsTo(User)`, `hasMany(Click)`.
 
 Relationships: `belongsTo(Link)`.
 
-Indexes: `links.code` unique; `links.user_id`; `clicks.link_id`; `clicks.created_at` (for time-bucketed stats).
+Indexes: `links.code` unique; `links.user_id`; `clicks.link_id`; `clicks.created_at`; composite `clicks(link_id, created_at)` (serves the per-link stats aggregates and the `recent` sort).
 
 ## Where state lives
 

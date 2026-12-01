@@ -81,12 +81,20 @@ nor a JSON request, so its 429 originally fell through to Laravel's HTML error p
 always renders a 429 as the JSON envelope, while the redirect route's 404, 410 and expired cases
 still render their Blade pages.
 
-## 9. Daily stats are bucketed in PHP
+## 9. Daily stats are aggregated in SQL
 
-`StatsController` groups click timestamps by calendar date in PHP rather than with `DATE()` or
-`strftime()` in SQL. Those functions differ between MySQL and SQLite, and the app runs on both:
-MySQL is the deployment target, and the test suite runs on in-memory SQLite. `clicks.created_at` is
-indexed so the per-link scan stays fast. The `recent` list is capped at 20 rows.
+`StatsController` builds `clicks_by_day` with `SELECT DATE(created_at), COUNT(*) ... GROUP BY`, and
+both totals with one `COUNT(*), COUNT(DISTINCT ip)` query. `DATE()` exists with the same meaning on
+MySQL and SQLite, so the query stays portable across the deployment target and the test suite.
+Buckets are UTC calendar days because timestamps are written in the app timezone (UTC). A composite
+`clicks(link_id, created_at)` index serves the filter, the grouping and the `recent` sort, and the
+`recent` list is capped at 20 rows.
+
+Bug found in review: the first version plucked every click timestamp for the link and grouped them
+in PHP. Memory and response time grew with the link's lifetime click count, so a popular link could
+exhaust the PHP memory limit on its own stats page. The aggregate query returns one row per active
+day instead. A click row with a `NULL` timestamp is now left out of the daily buckets (it still
+counts in the total) rather than failing the whole response.
 
 ## 10. Input is validated in Form Requests
 

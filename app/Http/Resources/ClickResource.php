@@ -21,7 +21,7 @@ class ClickResource extends JsonResource
         return [
             'referrer' => $this->referrer,
             'user_agent' => $this->user_agent,
-            'created_at' => $this->created_at->toIso8601ZuluString(),
+            'created_at' => $this->created_at?->toIso8601ZuluString(),
         ];
     }
 }
