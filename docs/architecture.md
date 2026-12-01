@@ -177,4 +177,4 @@ Required environment variables (see `.env.example`):
 | `DB_USERNAME` | Database user. |
 | `DB_PASSWORD` | Database password. |
 
-Sanctum requires no extra env vars for token (non-SPA) usage. If SPA cookie auth is ever added it would need `SANCTUM_STATEFUL_DOMAINS` and session config, which is out of scope.
+Sanctum requires no extra env vars for token (non-SPA) usage. `SANCTUM_EXPIRATION` optionally caps every token's lifetime in minutes (unset means tokens never expire), and the scheduler prunes expired tokens daily, so production should run `php artisan schedule:run` every minute from cron. If SPA cookie auth is ever added it would need `SANCTUM_STATEFUL_DOMAINS` and session config, which is out of scope.

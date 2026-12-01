@@ -73,6 +73,64 @@ No body. Revokes the current access token. Response `204` (no content). Errors: 
 
 ---
 
+## Token endpoints (all require auth:sanctum)
+
+Every login and registration issues a new token. These endpoints let a user see the tokens on their
+account, issue named tokens (for scripts or other devices) and revoke them. Token values are never
+returned after issue: the server stores only a hash. Tokens are looked up within the caller's own
+tokens only, so another user's token id answers `404`, never `403`.
+
+Token lifetime: when `SANCTUM_EXPIRATION` (minutes) is set, every token stops authenticating that
+long after it was issued; a token issued with its own `expires_at` stops at that instant. Expired
+tokens are deleted daily by the scheduler (`sanctum:prune-expired`).
+
+### GET /api/tokens  (list, paginated)
+
+Query params: `page` (default 1), `per_page` (default 15, max 100). Newest first.
+
+Response `200`:
+```json
+{
+  "data": [
+    { "id": 7, "name": "api", "last_used_at": "2026-07-15T10:00:00Z", "expires_at": null, "created_at": "2026-07-14T09:00:00Z", "current": true }
+  ],
+  "meta": { "current_page": 1, "per_page": 15, "total": 1, "last_page": 1 }
+}
+```
+`current` is `true` for the token that made the request. Errors: `401 unauthenticated`.
+
+### POST /api/tokens  (issue a named token)
+
+Request:
+```json
+{ "name": "deploy-bot", "expires_at": "2026-12-31T23:59:59Z" }
+```
+- `name` — required, max 255 characters.
+- `expires_at` — optional, ISO-8601 datetime in the future; stored and returned in UTC.
+
+Response `201` (the plaintext token is shown only in this response):
+```json
+{ "data": { "token": { "id": 8, "name": "deploy-bot", "last_used_at": null, "expires_at": "2026-12-31T23:59:59Z", "created_at": "2026-07-15T10:00:00Z", "current": false }, "plain_text_token": "8|plaintexttokenvalue" } }
+```
+Errors: `401 unauthenticated`, `422 validation_failed`.
+
+### DELETE /api/tokens/{id}  (revoke one token)
+
+Revokes one of the caller's tokens, including the current one. Response `204` (no content).
+Errors: `401 unauthenticated`, `404 not_found` (no such token on the caller's account).
+
+### DELETE /api/tokens  (revoke all other tokens)
+
+Revokes every token on the account except the one making the request ("sign out everywhere else").
+
+Response `200`:
+```json
+{ "data": { "revoked": 2 } }
+```
+Errors: `401 unauthenticated`.
+
+---
+
 ## Link endpoints (all require auth:sanctum)
 
 ### POST /api/links  (create — owner = caller)
