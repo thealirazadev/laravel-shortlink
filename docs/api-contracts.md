@@ -212,7 +212,7 @@ Errors: `401 unauthenticated`, `403 forbidden`, `404 not_found`.
 
 ### GET /{code}  (public)
 
-- Active, non-expired link → `302` redirect with `Location: <target_url>`. Records one click (referrer, user agent, hashed IP, timestamp).
+- Active, non-expired link → `302` redirect with `Location: <target_url>`. Records one click (referrer, user agent, hashed IP, timestamp), written after the response is sent so the redirect never waits on the insert. `HEAD` requests, browser prefetch/prerender requests (`Sec-Purpose`, `Purpose`, `X-Purpose`, `X-Moz`) and link-preview bots, crawlers and HTTP libraries (by user agent) are redirected the same way but not counted.
 - Unknown code → `404` with the accessible HTML "Link not found" page.
 - Soft-deleted link → `410` with the "Link removed" page.
 - Expired link (`expires_at` in the past) → `410` with the "Link expired" page.
