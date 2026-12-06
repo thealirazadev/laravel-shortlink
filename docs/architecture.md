@@ -167,6 +167,7 @@ Required environment variables (see `.env.example`):
 
 | Variable | Purpose |
 |---|---|
+| `APP_ENV` | `local` in development, `production` on a live server (Laravel's default when unset). |
 | `APP_KEY` | Application encryption key; must be generated. |
 | `APP_URL` | Base host used to build full short URLs and links in responses. |
 | `APP_DEBUG` | Debug flag; false outside local, must be false in production. |
