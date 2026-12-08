@@ -23,7 +23,12 @@ class StatsController extends Controller
             throw new AuthorizationException;
         }
 
-        $recent = $link->clicks()->latest('created_at')->take(self::RECENT_LIMIT)->get();
+        // Bursts of clicks share a created_at second; the id keeps their order defined.
+        $recent = $link->clicks()
+            ->latest('created_at')
+            ->orderByDesc('id')
+            ->take(self::RECENT_LIMIT)
+            ->get();
 
         return ApiResponse::success([
             'link' => [

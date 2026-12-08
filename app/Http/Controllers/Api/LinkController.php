@@ -18,7 +18,13 @@ class LinkController extends Controller
 {
     public function index(Request $request): Response
     {
-        $paginator = $request->user()->links()->latest()->paginate(Pagination::perPage($request));
+        // created_at has one-second precision, so links made in the same second tie on it.
+        // The id breaks the tie, keeping the list newest first and pages from repeating
+        // or skipping rows (the database may order tied rows differently per query).
+        $paginator = $request->user()->links()
+            ->latest()
+            ->orderByDesc('id')
+            ->paginate(Pagination::perPage($request));
 
         return ApiResponse::success(LinkResource::collection($paginator->items()), Pagination::meta($paginator));
     }

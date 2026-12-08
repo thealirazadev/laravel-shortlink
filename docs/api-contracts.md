@@ -160,7 +160,8 @@ Errors: `401 unauthenticated`, `422 validation_failed`, `429 rate_limited`.
 
 ### GET /api/links  (list — caller's links, paginated)
 
-Query params: `page` (default 1), `per_page` (default 15, max 100).
+Query params: `page` (default 1), `per_page` (default 15, max 100). Newest first; links created in
+the same second are ordered by id, so paging never repeats or skips a link.
 
 Response `200`:
 ```json
@@ -198,7 +199,7 @@ Response `200`:
 }
 ```
 - `unique_ips` counts distinct hashed IPs (approximate uniqueness; never raw IPs).
-- `recent` is capped (e.g. latest 20) and never exposes raw IPs.
+- `recent` is capped (e.g. latest 20), newest first (clicks in the same second by id), and never exposes raw IPs.
 Errors: `401 unauthenticated`, `403 forbidden`, `404 not_found`.
 
 ### DELETE /api/links/{id}  (delete — owner only)

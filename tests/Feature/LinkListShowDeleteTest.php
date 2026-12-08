@@ -64,3 +64,20 @@ it('soft deletes a link and the code then returns 410', function () {
 
     $this->get('/'.$link->code)->assertStatus(410);
 });
+
+it('lists links created in the same second newest first, with a stable page order', function () {
+    $user = User::factory()->create();
+    $createdAt = now()->startOfSecond();
+    $links = collect(range(1, 3))->map(fn () => Link::factory()->for($user)->create(['created_at' => $createdAt]));
+    $newestFirst = $links->pluck('id')->reverse()->values()->all();
+
+    $this->actingAs($user, 'sanctum')->getJson('/api/links')
+        ->assertOk()
+        ->assertJsonPath('data.*.id', $newestFirst);
+
+    $paged = collect(range(1, 3))->map(
+        fn (int $page) => $this->actingAs($user, 'sanctum')->getJson("/api/links?per_page=1&page={$page}")->json('data.0.id'),
+    );
+
+    expect($paged->all())->toBe($newestFirst);
+});

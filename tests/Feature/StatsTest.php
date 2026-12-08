@@ -129,3 +129,21 @@ it('never loads every click row to build the stats', function () {
         expect(str_contains(strtolower($sql), 'count(') || str_contains(strtolower($sql), 'limit'))->toBeTrue();
     });
 });
+
+it('lists recent clicks from the same second newest first', function () {
+    $user = User::factory()->create();
+    $link = Link::factory()->for($user)->create();
+    $createdAt = now()->startOfSecond();
+
+    foreach (['https://first.example', 'https://second.example', 'https://third.example'] as $referrer) {
+        Click::factory()->for($link)->create(['created_at' => $createdAt, 'referrer' => $referrer]);
+    }
+
+    $this->actingAs($user, 'sanctum')->getJson("/api/links/{$link->id}/stats")
+        ->assertOk()
+        ->assertJsonPath('data.recent.*.referrer', [
+            'https://third.example',
+            'https://second.example',
+            'https://first.example',
+        ]);
+});
