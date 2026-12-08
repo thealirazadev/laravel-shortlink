@@ -41,6 +41,11 @@ it('skips link-preview fetchers, crawlers and http libraries', function (string 
     'python requests' => 'python-requests/2.32.3',
     'go' => 'Go-http-client/1.1',
     'headless chrome' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36',
+    // Every fediverse server that receives a post fetches its links for a preview.
+    'mastodon' => 'http.rb/5.1.1 (Mastodon/4.2.1; +https://mastodon.social/)',
+    'pleroma' => 'Pleroma 2.6.0; https://pleroma.example <admin@pleroma.example>',
+    'akkoma' => 'Akkoma 3.10.4; https://akkoma.example <admin@akkoma.example>',
+    'misskey' => 'Misskey/2024.2.0 (https://misskey.io)',
 ]);
 
 it('skips HEAD requests', function () {

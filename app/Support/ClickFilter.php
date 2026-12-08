@@ -21,7 +21,10 @@ class ClickFilter
     private const AUTOMATED_AGENT_PATTERN = '~(?<!cu)bot\b|bot/|crawl|spider|slurp|preview|facebookexternalhit|'
         .'facebookcatalog|embedly|vkshare|w3c_validator|whatsapp|skypeuripreview|'
         .'headlesschrome|python-requests|python-urllib|go-http-client|okhttp|curl/|wget/|'
-        .'libwww-perl|java/|axios/|node-fetch|guzzlehttp~i';
+        .'libwww-perl|java/|axios/|node-fetch|guzzlehttp|'
+        // Fediverse servers each fetch a posted link for its preview, so one post
+        // brings a burst of fetches from every server its followers are on.
+        .'mastodon/|pleroma |akkoma |misskey/~i';
 
     public static function shouldRecord(Request $request): bool
     {
