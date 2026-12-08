@@ -139,7 +139,7 @@ Request:
 ```json
 { "target_url": "https://example.com/very/long/path", "expires_at": "2026-12-31T23:59:59Z" }
 ```
-- `target_url` — required, valid `http`/`https` URL, max length enforced. Rejected if it contains a username or password (`https://user@host/`) or points at the shortener's own host, so short links cannot chain or loop.
+- `target_url` — required, valid `http`/`https` URL, max length enforced. Rejected if it contains a username or password (`https://user@host/`) or points at the shortener's own host however it is spelled (case, a trailing dot, fullwidth letters, Unicode or punycode for an internationalised name), so short links cannot chain or loop.
 - `expires_at` — optional, ISO-8601 datetime, must be in the future.
   A UTC offset such as `+05:00` is honoured: the instant is stored and returned in UTC.
 

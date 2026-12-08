@@ -64,11 +64,18 @@ class SafeTargetUrl implements ValidationRule
     }
 
     /**
-     * Lower-cases a host and strips the trailing dot of a fully-qualified name,
-     * so `SHORT.example.` and `short.example` compare equal.
+     * Brings a host to the ASCII form a browser connects to, so spellings that
+     * reach the same host compare equal: case, a trailing dot, fullwidth
+     * letters and an internationalised name in Unicode or punycode
+     * (`SHO.rt.`, `ｓｈｏ.ｒｔ` and `sho.rt` are all `sho.rt`).
      */
     private static function normaliseHost(string $host): string
     {
-        return rtrim(strtolower(trim($host, '[]')), '.');
+        $host = trim($host, '[]');
+
+        // UTS #46 non-transitional processing, as browsers apply it to URL hosts.
+        $ascii = idn_to_ascii($host, IDNA_NONTRANSITIONAL_TO_ASCII, INTL_IDNA_VARIANT_UTS46);
+
+        return rtrim(strtolower($ascii === false ? $host : $ascii), '.');
     }
 }

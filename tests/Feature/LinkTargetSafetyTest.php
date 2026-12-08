@@ -35,6 +35,20 @@ it('rejects a target on the shortener\'s own host so links cannot chain or loop'
     'upper case host' => 'https://SHO.RT/AbCd1234',
     'trailing dot' => 'https://sho.rt./AbCd1234',
     'explicit port' => 'https://sho.rt:443/AbCd1234',
+    // Browsers map fullwidth letters to ASCII when they parse the host.
+    'fullwidth host' => 'https://ｓｈｏ.ｒｔ/AbCd1234',
+    'fullwidth upper case host' => 'https://ＳＨＯ.rt/AbCd1234',
+]);
+
+it('rejects a target on an internationalised shortener host written either way', function (string $target) {
+    config(['app.url' => 'https://bücher.example']);
+
+    createLinkAs(User::factory()->create(), $target)
+        ->assertStatus(422)
+        ->assertJsonPath('error.details.target_url.0', 'The target url must not point at this link shortener.');
+})->with([
+    'unicode form' => 'https://bücher.example/AbCd1234',
+    'punycode form' => 'https://xn--bcher-kva.example/AbCd1234',
 ]);
 
 it('rejects a target on the host the request was served from', function () {
@@ -67,4 +81,5 @@ it('still accepts ordinary targets, including subdomains of the shortener\'s hos
     'subdomain' => 'https://blog.sho.rt/post',
     'host containing the shortener host' => 'https://sho.rt.example.com/',
     'email in the query' => 'https://example.com/?ref=me@example.org',
+    'internationalised host' => 'https://bücher.example/',
 ]);
