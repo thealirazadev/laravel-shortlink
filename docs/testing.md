@@ -28,6 +28,10 @@ Feature tests:
   missing link 404.
 - Rate limiting: exceeding the auth limit returns 429 with the error envelope and rate-limit
   headers; a different IP is not affected.
+- Trusted proxies: `TRUSTED_PROXIES` maps onto the TrustProxies config; by default
+  `X-Forwarded-For` is ignored and visitors behind a proxy share one redirect limit and one IP
+  hash; a listed proxy (address, CIDR range, list or `*`) yields per-visitor limits and hashes,
+  and an unlisted address cannot set its own.
 
 Unit tests:
 - `CodeGenerator`: expected length and alphabet; retries until a code is free.

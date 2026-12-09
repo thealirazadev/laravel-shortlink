@@ -117,6 +117,15 @@ Set `APP_ENV=production`, `APP_DEBUG=false` and `APP_URL` to the public host (sh
 from it), serve over HTTPS, and run `php artisan migrate --force`. `APP_KEY` also keys the stored IP
 hashes, so keep it stable: rotating it makes new hashes incomparable with old ones.
 
+Behind a reverse proxy or load balancer, set `TRUSTED_PROXIES` to its addresses or CIDR ranges,
+comma separated (`TRUSTED_PROXIES=10.0.0.0/8`). The visitor address then comes from the proxy's
+`X-Forwarded-For` header. Without it every request appears to come from the proxy, so all visitors
+share one redirect rate limit (120 a minute) and count as one address in `unique_ips`. The default,
+empty, trusts no proxy and ignores `X-Forwarded-For`, so a visitor cannot choose their own address.
+`*` trusts whichever address connects; use it only when the app cannot be reached except through
+the proxy. The setting lives in `config/trustedproxy.php` and is read by Laravel's `TrustProxies`
+middleware.
+
 ## Structure
 
 ```

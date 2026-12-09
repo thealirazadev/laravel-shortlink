@@ -229,6 +229,10 @@ This route returns HTML/redirects, not JSON. It never exposes owner identity or 
 - **Link creation** (`POST /api/links`): a further limit keyed by user id (20 links/minute and 500 links/day), on top of the standard API limit. Other API calls are unaffected when it is exhausted.
 - **Public redirect**: limit keyed by IP (120 requests/minute) to blunt abuse while allowing normal traffic.
 
+"IP" is `$request->ip()`: the connecting address, or the `X-Forwarded-For` address when the request
+comes from a proxy listed in `TRUSTED_PROXIES` (none by default). The hashed click IP behind
+`unique_ips` is the same address.
+
 On every throttled route the response includes:
 
 | Header | Meaning |

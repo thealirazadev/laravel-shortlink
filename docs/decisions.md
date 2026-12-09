@@ -90,6 +90,13 @@ nor a JSON request, so its 429 originally fell through to Laravel's HTML error p
 always renders a 429 as the JSON envelope, while the redirect route's 404, 410 and expired cases
 still render their Blade pages.
 
+The IP-keyed limits and the click IP hash use `$request->ip()`. Behind a load balancer that is the
+balancer's address for every visitor, so they all shared one 120 a minute redirect budget and one
+`unique_ips` hash. `TRUSTED_PROXIES` (`config/trustedproxy.php`, read by Laravel's `TrustProxies`
+middleware) lists the proxies whose `X-Forwarded-For` is believed. It defaults to empty, trusting
+no proxy, because trusting the header from any client would let a visitor pick a fresh address for
+every request and skip the limit.
+
 ## 9. Daily stats are aggregated in SQL
 
 `StatsController` builds `clicks_by_day` with `SELECT DATE(created_at), COUNT(*) ... GROUP BY`, and
