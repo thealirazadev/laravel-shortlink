@@ -9,7 +9,10 @@
   Feature tests cover HTTP behavior; unit tests cover isolated helpers.
 - **Test database.** `phpunit.xml` overrides `DB_CONNECTION`/`DB_DATABASE` to in-memory SQLite and
   feature tests use `RefreshDatabase`, so every test runs against a clean schema and never touches
-  the development database, whichever driver local dev uses.
+  the development database, whichever driver local dev uses. CI also runs the suite on MySQL 8.4,
+  the production driver: set `DB_CONNECTION=mysql` and the other `DB_*` variables in the
+  environment, which take precedence over `phpunit.xml`, to do the same locally against a
+  throwaway database.
 - **Factories** for `User`, `Link` and `Click` drive setup; rows are not hand-built in tests.
 
 ### What is covered
@@ -21,7 +24,8 @@ Feature tests:
   `expires_at` and an over-length URL return 422; duplicate create requests get distinct codes.
 - Redirect: an active link redirects with 302 and records exactly one click with a hashed IP;
   unknown code 404; deleted link 410; expired link 410 with the expired page; a failed click insert
-  still redirects and logs the failure; an over-long user agent is truncated, not fatal.
+  still redirects and logs the failure; an over-long user agent is truncated, not fatal, and
+  headers that are not valid UTF-8 are cleaned so the click is still recorded.
 - List, show, delete: owner scoping and pagination, the empty list, non-owner 403, missing 404,
   soft delete followed by 410 on the code.
 - Stats: totals and `clicks_by_day` match recorded clicks, `recent` exposes no IPs, non-owner 403,

@@ -121,7 +121,8 @@ it('never loads every click row to build the stats', function () {
 
     $clickQueries = collect(DB::getQueryLog())
         ->pluck('query')
-        ->filter(fn (string $sql) => str_contains($sql, '"clicks"'));
+        // SQLite quotes identifiers with double quotes, MySQL with backticks.
+        ->filter(fn (string $sql) => preg_match('/["`]clicks["`]/', $sql) === 1);
 
     // Every query against clicks is either an aggregate or a bounded page.
     expect($clickQueries)->not->toBeEmpty();

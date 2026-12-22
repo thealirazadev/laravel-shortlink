@@ -3,6 +3,7 @@
 use App\Models\Click;
 use App\Models\Link;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
@@ -112,10 +113,11 @@ it('treats codes as case-sensitive', function () {
 });
 
 it('does not resolve a case variant even when the column collation ignores case', function () {
-    // Reproduce MySQL's default utf8mb4_unicode_ci behaviour on SQLite, where
-    // the equality lookup alone would match any case variant of the code.
-    Schema::table('links', function (Blueprint $table) {
-        $table->string('code', 16)->collation('NOCASE')->change();
+    // Reproduce MySQL's default utf8mb4_unicode_ci behaviour (on SQLite with
+    // NOCASE), where the equality lookup alone would match any case variant.
+    $collation = DB::connection()->getDriverName() === 'sqlite' ? 'NOCASE' : 'utf8mb4_unicode_ci';
+    Schema::table('links', function (Blueprint $table) use ($collation) {
+        $table->string('code', 16)->collation($collation)->change();
     });
 
     Link::factory()->create(['code' => 'XyZ98765', 'target_url' => 'https://example.com/exact']);
