@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Throwable;
@@ -59,6 +60,16 @@ class Handler
                 'rate_limited',
                 'Too many requests.',
                 status: 429,
+            ),
+            $e instanceof MethodNotAllowedHttpException => ApiResponse::error(
+                'method_not_allowed',
+                'The HTTP method is not supported on this route.',
+                status: 405,
+            ),
+            $e instanceof HttpExceptionInterface && $e->getStatusCode() < 500 => ApiResponse::error(
+                'bad_request',
+                'The request could not be processed.',
+                status: $e->getStatusCode(),
             ),
             $e instanceof HttpExceptionInterface => ApiResponse::error(
                 'server_error',

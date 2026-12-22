@@ -35,8 +35,10 @@ Base URL: value of `APP_URL` (e.g. `http://localhost`). All API endpoints are pr
 | 401 | `unauthenticated` | Missing/invalid/revoked token on a protected route. |
 | 403 | `forbidden` | Authenticated but not the resource owner. |
 | 404 | `not_found` | Resource id does not exist. |
+| 405 | `method_not_allowed` | The route exists but not for this HTTP method. |
 | 422 | `validation_failed` | Input failed Form Request validation (`details` present). |
 | 429 | `rate_limited` | Throttle limit exceeded. |
+| other 4xx | `bad_request` | Any other client error, such as a body over the server's size limit (413). |
 | 500 | `server_error` | Unexpected error (details logged, not returned). |
 
 ---
