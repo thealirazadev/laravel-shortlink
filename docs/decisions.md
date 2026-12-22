@@ -55,7 +55,9 @@ asked for.
 Edge case: `referrer` and `user_agent` are 255-character columns, so an oversized header would have
 failed the insert and taken the logged failure path on every visit from that client. Both headers
 are now truncated to the column width before the insert, so a long header is stored, cut to fit, and
-the click still counts.
+the click still counts. The cut counts characters, as the column does, and bytes that are not valid
+UTF-8 (a Latin-1 referrer, for one) are replaced first: MySQL refuses them in a `utf8mb4` column,
+which failed the insert the same way.
 
 ## 6. One JSON error envelope, and the 403 bug it exposed
 
