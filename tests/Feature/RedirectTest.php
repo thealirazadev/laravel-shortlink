@@ -76,6 +76,29 @@ it('truncates an overly long user agent instead of failing the insert', function
     expect(Click::first()->user_agent)->toHaveLength(255);
 });
 
+it('keeps 255 characters of a long header written in wide characters', function () {
+    $link = Link::factory()->create(['target_url' => 'https://example.com/target']);
+
+    $this->withHeaders(['User-Agent' => str_repeat('漢', 300)])->get('/'.$link->code)->assertStatus(302);
+
+    expect(mb_strlen(Click::first()->user_agent))->toBe(255);
+});
+
+it('records a click whose headers are not valid UTF-8', function () {
+    $link = Link::factory()->create(['target_url' => 'https://example.com/target']);
+
+    // A Latin-1 referrer: MySQL refuses the raw bytes in a utf8mb4 column, which lost the click.
+    $this->withHeaders(['Referer' => "https://example.org/caf\xE9", 'User-Agent' => "Agent \xFF\xFE"])
+        ->get('/'.$link->code)
+        ->assertStatus(302);
+
+    $click = Click::first();
+    expect($click)->not->toBeNull()
+        ->and(mb_check_encoding($click->referrer, 'UTF-8'))->toBeTrue()
+        ->and($click->referrer)->toStartWith('https://example.org/caf')
+        ->and(mb_check_encoding($click->user_agent, 'UTF-8'))->toBeTrue();
+});
+
 it('treats codes as case-sensitive', function () {
     $link = Link::factory()->create(['code' => 'AbCd1234', 'target_url' => 'https://example.com/exact']);
 

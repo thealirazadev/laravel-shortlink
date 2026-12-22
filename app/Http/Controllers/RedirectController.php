@@ -8,7 +8,6 @@ use App\Support\ClickFilter;
 use App\Support\ClientIp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -86,8 +85,14 @@ class RedirectController extends Controller
         }
     }
 
+    /**
+     * Header bytes are whatever the client sent. Invalid UTF-8 (a Latin-1 referrer, say)
+     * is replaced first, since MySQL refuses it in a utf8mb4 column and the click would
+     * be lost. The cut counts characters, as the column does; Str::limit counts display
+     * width, which kept only 127 of 255 wide characters.
+     */
     private function truncateHeader(?string $value): ?string
     {
-        return $value === null ? null : Str::limit($value, self::MAX_HEADER_LENGTH, '');
+        return $value === null ? null : mb_substr(mb_scrub($value, 'UTF-8'), 0, self::MAX_HEADER_LENGTH, 'UTF-8');
     }
 }
